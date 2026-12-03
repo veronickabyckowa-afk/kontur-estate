@@ -1,0 +1,39 @@
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: kontur
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: kontur
+    volumes:
+      - dbdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U kontur"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+  web:
+    build: .
+    environment:
+      DATABASE_URL: postgresql://kontur:${POSTGRES_PASSWORD}@db:5432/kontur
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@example.test}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Set ADMIN_PASSWORD in .env}
+    ports:
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+  worker:
+    profiles: ["crm"]
+    build: .
+    command: ["python","worker.py"]
+    environment:
+      DATABASE_URL: postgresql://kontur:${POSTGRES_PASSWORD}@db:5432/kontur
+      BITRIX_WEBHOOK: ${BITRIX_WEBHOOK:-}
+    depends_on:
+      db:
+        condition: service_healthy
+      web:
+        condition: service_started
+volumes:
+  dbdata:

@@ -1,0 +1,7 @@
+CREATE TABLE IF NOT EXISTS properties(id text PRIMARY KEY, payload jsonb NOT NULL, status text NOT NULL DEFAULT 'available' CHECK(status IN ('available','reserved','sold')));
+CREATE TABLE IF NOT EXISTS users(id bigserial PRIMARY KEY, email text UNIQUE NOT NULL, password_hash text NOT NULL, role text NOT NULL DEFAULT 'buyer' CHECK(role IN ('buyer','admin')));
+CREATE TABLE IF NOT EXISTS sessions(token_hash text PRIMARY KEY, user_id bigint NOT NULL REFERENCES users(id) ON DELETE CASCADE, expires_at timestamptz NOT NULL);
+CREATE TABLE IF NOT EXISTS leads(id bigserial PRIMARY KEY,user_id bigint REFERENCES users(id),name text NOT NULL,email text NOT NULL,property_id text REFERENCES properties(id),message text NOT NULL,status text NOT NULL DEFAULT 'new' CHECK(status IN ('new','contacted','viewing','closed')),created_at timestamptz NOT NULL DEFAULT now());
+CREATE TABLE IF NOT EXISTS crm_outbox(id bigserial PRIMARY KEY,lead_id bigint UNIQUE NOT NULL REFERENCES leads(id),state text NOT NULL DEFAULT 'pending' CHECK(state IN ('pending','sent','failed')),attempts integer NOT NULL DEFAULT 0,next_attempt timestamptz DEFAULT now(),remote_id text,last_error text);
+CREATE INDEX IF NOT EXISTS leads_user_idx ON leads(user_id);
+CREATE INDEX IF NOT EXISTS outbox_ready_idx ON crm_outbox(state,next_attempt);
