@@ -6,10 +6,10 @@ def deliver():
     webhook=os.environ["BITRIX_WEBHOOK"].rstrip("/")
     if not webhook.startswith("https://"): raise RuntimeError("HTTPS webhook required")
     with db() as c:
-        r=c.execute("SELECT o.id,o.attempts,l.* FROM crm_outbox o JOIN leads l ON l.id=o.lead_id WHERE o.state='pending' AND o.next_attempt<=now() ORDER BY o.id LIMIT 1 FOR UPDATE OF o SKIP LOCKED").fetchone()
+        r=c.execute("SELECT o.id AS outbox_id,o.attempts,l.* FROM crm_outbox o JOIN leads l ON l.id=o.lead_id WHERE o.state='pending' AND o.next_attempt<=now() ORDER BY o.id LIMIT 1 FOR UPDATE OF o SKIP LOCKED").fetchone()
         if not r:return False
         # Lead id is selected explicitly to avoid ambiguous duplicate column names.
-        oid=c.execute("SELECT id FROM crm_outbox WHERE lead_id=%s",(r["id"],)).fetchone()["id"]
+        oid=r["outbox_id"]
         try:
             response=httpx.post(webhook+"/crm.lead.add.json",json={"fields":{"TITLE":"КОНТУР / "+str(r["id"]),"NAME":r["name"],"EMAIL":[{"VALUE":r["email"],"VALUE_TYPE":"WORK"}],"COMMENTS":r["message"],"ORIGINATOR_ID":"KONTUR","ORIGIN_ID":str(r["id"])}},timeout=15)
             response.raise_for_status()
