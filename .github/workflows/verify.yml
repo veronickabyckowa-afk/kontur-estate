@@ -1,0 +1,34 @@
+name: KONTUR verification
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+jobs:
+  static:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --check docs/assets/app.js && node tests/check.cjs
+      - run: python -m compileall backend
+  integration:
+    runs-on: ubuntu-latest
+    env:
+      POSTGRES_PASSWORD: test_database_only
+      ADMIN_EMAIL: admin@example.com
+      ADMIN_PASSWORD: TestOnlyPassword123
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose up -d --build
+      - run: |
+          for i in $(seq 1 60); do
+            if curl -fsS http://localhost:8000/api/health; then exit 0; fi
+            sleep 2
+          done
+          docker compose logs
+          exit 1
+      - run: python tests/integration.py
+      - if: always()
+        run: docker compose down -v
