@@ -4,6 +4,8 @@ Architecture-driven real estate platform · portfolio project · v2.0
 Вымышленное агентство архитектурной недвижимости в Казани. 25 отдельных HTML-страниц, 9 объектов, интерактивная карта, сравнение, избранное, калькулятор ипотеки, галереи, планы, кабинет и CRM-панель.
 
 ## Public demo
+[Open the browser demo](https://veronickabyckowa-afk.github.io/kontur-estate/).
+
 GitHub Pages: Settings → Pages → Deploy from a branch → main → /docs → Save.
 Static preview: `python -m http.server 8080 --directory docs`, open http://localhost:8080.
 No real personal data: static mode stores demo records only in the current browser. The administrative view is intentionally public in demo mode and not a real security boundary.
